@@ -712,8 +712,8 @@ public final class SVGGraphics2D extends Graphics2D {
         copy.setRenderingHints(getRenderingHints());
         copy.setTransform(getTransform());
         copy.setClip(getClip());
-        copy.setPaint(getPaint());
         copy.setColor(getColor());
+        copy.setPaint(getPaint());
         copy.setComposite(getComposite());
         copy.setStroke(getStroke());
         copy.setFont(getFont());

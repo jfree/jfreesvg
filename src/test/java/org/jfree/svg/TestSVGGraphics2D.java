@@ -925,6 +925,22 @@ class TestSVGGraphics2D {
     }
 
     @Test
+    void checkPaintAfterCreate() {
+        GradientPaint gradient = new GradientPaint(0, 0, Color.RED, 10, 0, Color.BLUE);
+        this.g2.setColor(Color.GREEN);
+        this.g2.setPaint(gradient);
+        Graphics2D copy = (Graphics2D) this.g2.create();
+        try {
+            assertEquals(Color.GREEN, copy.getColor());
+            assertEquals(gradient, copy.getPaint());
+            copy.setColor(Color.BLACK);
+            assertEquals(gradient, this.g2.getPaint());
+        } finally {
+            copy.dispose();
+        }
+    }
+
+    @Test
     void checkGradientPaintRefGeneration() {
         if (!(this.g2 instanceof SVGGraphics2D)) {
             return;
