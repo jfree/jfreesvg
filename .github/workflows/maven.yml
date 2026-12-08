@@ -31,7 +31,11 @@ jobs:
           server-id: central
           server-username: MAVEN_USERNAME
           server-password: MAVEN_PASSWORD
+      - name: Build and verify with Maven
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/master'
+        run: mvn --batch-mode verify --file pom.xml
       - name: Build and publish with Maven
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         run: mvn --batch-mode deploy --file pom.xml
         env:
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
