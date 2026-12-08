@@ -81,6 +81,7 @@ Change History
 Version 5.0.8 (not yet released)
 - add a mechanism for anchors ([#63](https://github.com/jfree/jfreesvg/pull/63))
 - preserve the current paint when copying a graphics context ([#65](https://github.com/jfree/jfreesvg/pull/65))
+- preserve the font size units when copying a graphics context
 
 Version 5.0.7 (17 May 2025)
 - migrate publishing flow

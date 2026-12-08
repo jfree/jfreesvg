@@ -957,6 +957,14 @@ class TestSVGGraphics2D {
     }
 
     @Test
+    void checkCreateCopiesFontSizeUnits() {
+        SVGGraphics2D parent = new SVGGraphics2D(100, 100);
+        parent.setFontSizeUnits(SVGUnits.PT);
+        SVGGraphics2D child = (SVGGraphics2D) parent.create();
+        assertEquals(SVGUnits.PT, child.getFontSizeUnits());
+    }
+
+    @Test
     void checkLinearGradientPaintRefGeneration() {
         if (!(this.g2 instanceof SVGGraphics2D)) return;
         SVGGraphics2D svg2 = (SVGGraphics2D) this.g2;
