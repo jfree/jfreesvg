@@ -431,6 +431,7 @@ public final class SVGGraphics2D extends Graphics2D {
     private SVGGraphics2D(final SVGGraphics2D parent) {
         this(parent.width, parent.height, parent.units, parent.sb);
         this.fontFunction = parent.fontFunction;
+        this.fontSizeUnits = parent.fontSizeUnits;
         getRenderingHints().add(parent.hints);
         this.checkStrokeControlHint = parent.checkStrokeControlHint;
         this.transformDoubleConverter = parent.transformDoubleConverter;
