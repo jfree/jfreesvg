@@ -405,6 +405,11 @@ public final class SVGGraphics2D extends Graphics2D {
      */
     public SVGGraphics2D(double width, double height, SVGUnits units,
             StringBuilder sb) {
+        this(width, height, units, sb, new HashSet<>());
+    }
+
+    private SVGGraphics2D(double width, double height, SVGUnits units,
+            StringBuilder sb, Set<String> elementIDs) {
         super();
         Args.requireFinitePositive(width, "width");
         Args.requireFinitePositive(height, "height");
@@ -420,7 +425,7 @@ public final class SVGGraphics2D extends Graphics2D {
         this.sb = sb;
         this.hints = new RenderingHints(SVGHints.KEY_IMAGE_HANDLING,
                 SVGHints.VALUE_IMAGE_HANDLING_EMBED);
-        this.elementIDs = new HashSet<>();
+        this.elementIDs = elementIDs;
     }
 
     /**
@@ -429,7 +434,7 @@ public final class SVGGraphics2D extends Graphics2D {
      * @param parent  the parent ({@code null} not permitted).
      */
     private SVGGraphics2D(final SVGGraphics2D parent) {
-        this(parent.width, parent.height, parent.units, parent.sb);
+        this(parent.width, parent.height, parent.units, parent.sb, parent.elementIDs);
         this.fontFunction = parent.fontFunction;
         this.fontSizeUnits = parent.fontSizeUnits;
         getRenderingHints().add(parent.hints);
@@ -957,15 +962,13 @@ public final class SVGGraphics2D extends Graphics2D {
                    otherKeysAndValues.add(e);
                 }
             }
+            if (groupId != null && !this.elementIDs.add(groupId)) {
+                throw new IllegalArgumentException("The group id ("
+                        + groupId + ") is not unique.");
+            }
             this.sb.append("<g");
             if (groupId != null) {
-                if (this.elementIDs.contains(groupId)) {
-                    throw new IllegalArgumentException("The group id ("
-                            + groupId + ") is not unique.");
-                } else {
-                    this.sb.append(" id='").append(groupId).append('\'');
-                    this.elementIDs.add(groupId);
-                }
+                this.sb.append(" id='").append(groupId).append('\'');
             }
             if (ref != null) {
                 this.sb.append(" jfreesvg:ref='");
@@ -1048,22 +1051,22 @@ public final class SVGGraphics2D extends Graphics2D {
     }
 
     /**
-     * A utility method that appends an optional element id if one is
-     * specified via the rendering hints.
+     * Starts an element, checking its optional id before writing to the buffer.
      *
-     * @param builder  the string builder ({@code null} not permitted).
+     * @param name  the element name.
      */
-    private void appendOptionalElementIDFromHint(StringBuilder builder) {
+    private void beginElement(String name) {
         String elementID = (String) this.hints.get(SVGHints.KEY_ELEMENT_ID);
         if (elementID != null) {
             this.hints.put(SVGHints.KEY_ELEMENT_ID, null); // clear it
-            if (this.elementIDs.contains(elementID)) {
+            if (!this.elementIDs.add(elementID)) {
                 throw new IllegalStateException("The element id "
                         + elementID + " is already used.");
-            } else {
-                this.elementIDs.add(elementID);
             }
-            builder.append(" id='").append(elementID).append('\'');
+        }
+        this.sb.append('<').append(name);
+        if (elementID != null) {
+            this.sb.append(" id='").append(elementID).append('\'');
         }
     }
 
@@ -1088,8 +1091,7 @@ public final class SVGGraphics2D extends Graphics2D {
         }
         if (s instanceof Line2D) {
             Line2D l = (Line2D) s;
-            this.sb.append("<line");
-            appendOptionalElementIDFromHint(this.sb);
+            beginElement("line");
             this.sb.append(" x1='").append(geomDP(l.getX1()))
                     .append("' y1='").append(geomDP(l.getY1()))
                     .append("' x2='").append(geomDP(l.getX2()))
@@ -1107,8 +1109,7 @@ public final class SVGGraphics2D extends Graphics2D {
             this.sb.append("/>");
         } else if (s instanceof Rectangle2D) {
             Rectangle2D r = (Rectangle2D) s;
-            this.sb.append("<rect");
-            appendOptionalElementIDFromHint(this.sb);
+            beginElement("rect");
             this.sb.append(" x='").append(geomDP(r.getX()))
                     .append("' y='").append(geomDP(r.getY()))
                     .append("' width='").append(geomDP(r.getWidth()))
@@ -1127,8 +1128,7 @@ public final class SVGGraphics2D extends Graphics2D {
             this.sb.append("/>");
         } else if (s instanceof Ellipse2D) {
             Ellipse2D e = (Ellipse2D) s;
-            this.sb.append("<ellipse");
-            appendOptionalElementIDFromHint(this.sb);
+            beginElement("ellipse");
             this.sb.append(" cx='").append(geomDP(e.getCenterX()))
                     .append("' cy='").append(geomDP(e.getCenterY()))
                     .append("' rx='").append(geomDP(e.getWidth() / 2.0))
@@ -1147,8 +1147,7 @@ public final class SVGGraphics2D extends Graphics2D {
             this.sb.append("/>");
         } else if (s instanceof Path2D) {
             Path2D path = (Path2D) s;
-            this.sb.append("<g");
-            appendOptionalElementIDFromHint(this.sb);
+            beginElement("g");
             this.sb.append(" style='").append(strokeStyle())
                     .append(";fill:none'");
             if (!this.transform.isIdentity()) {
@@ -1184,8 +1183,7 @@ public final class SVGGraphics2D extends Graphics2D {
             if (r.isEmpty()) {
                 return;
             }
-            this.sb.append("<rect");
-            appendOptionalElementIDFromHint(this.sb);
+            beginElement("rect");
             this.sb.append(" x='").append(geomDP(r.getX()))
                     .append("' y='").append(geomDP(r.getY()))
                     .append("' width='").append(geomDP(r.getWidth()))
@@ -1203,8 +1201,7 @@ public final class SVGGraphics2D extends Graphics2D {
             this.sb.append("/>");
         } else if (s instanceof Ellipse2D) {
             Ellipse2D e = (Ellipse2D) s;
-            this.sb.append("<ellipse");
-            appendOptionalElementIDFromHint(this.sb);
+            beginElement("ellipse");
             this.sb.append(" cx='").append(geomDP(e.getCenterX()))
                     .append("' cy='").append(geomDP(e.getCenterY()))
                     .append("' rx='").append(geomDP(e.getWidth() / 2.0))
@@ -1222,8 +1219,7 @@ public final class SVGGraphics2D extends Graphics2D {
             this.sb.append("/>");
         } else if (s instanceof Path2D) {
             Path2D path = (Path2D) s;
-            this.sb.append("<g");
-            appendOptionalElementIDFromHint(this.sb);
+            beginElement("g");
             this.sb.append(" style='").append(getSVGFillStyle());
             this.sb.append(";stroke:none'");
             if (!this.transform.isIdentity()) {
@@ -1647,8 +1643,7 @@ public final class SVGGraphics2D extends Graphics2D {
         }
         if (!SVGHints.VALUE_DRAW_STRING_TYPE_VECTOR.equals(
                 this.hints.get(SVGHints.KEY_DRAW_STRING_TYPE))) {
-            this.sb.append("<g");
-            appendOptionalElementIDFromHint(this.sb);
+            beginElement("g");
             if (!this.transform.isIdentity()) {
             	this.sb.append(" transform='").append(getSVGTransform(
                     this.transform)).append('\'');
@@ -2375,6 +2370,7 @@ public final class SVGGraphics2D extends Graphics2D {
         // the rendering hints control whether the image is embedded
         // (the default) or referenced...
         Object hint = getRenderingHint(SVGHints.KEY_IMAGE_HANDLING);
+        beginElement("image");
         if (SVGHints.VALUE_IMAGE_HANDLING_REFERENCE.equals(hint)) {
             // non-default case, hint was set by caller
             int count = this.imageElements.size();
@@ -2387,9 +2383,6 @@ public final class SVGGraphics2D extends Graphics2D {
             }
             ImageElement imageElement = new ImageElement(href, img);
             this.imageElements.add(imageElement);
-            // write an SVG element for the img
-            this.sb.append("<image");
-            appendOptionalElementIDFromHint(this.sb);
             this.sb.append(" xlink:href='");
             this.sb.append(href).append('\'');
             String clipPathRef = getClipPathRef();
@@ -2407,8 +2400,6 @@ public final class SVGGraphics2D extends Graphics2D {
                     .append(geomDP(h)).append("'/>");
             return true;
         } else { // default to SVGHints.VALUE_IMAGE_HANDLING_EMBED
-            this.sb.append("<image");
-            appendOptionalElementIDFromHint(this.sb);
             this.sb.append(" preserveAspectRatio='none'");
             this.sb.append(" xlink:href='data:image/png;base64,");
             this.sb.append(Base64.getEncoder().encodeToString(getPNGBytes(
@@ -2477,8 +2468,7 @@ public final class SVGGraphics2D extends Graphics2D {
     @Override
     public boolean drawImage(Image img, int x, int y, int w, int h,
             Color bgcolor, ImageObserver observer) {
-        this.sb.append("<g");
-        appendOptionalElementIDFromHint(this.sb);
+        beginElement("g");
         this.sb.append('>');
         Paint saved = getPaint();
         setPaint(bgcolor);

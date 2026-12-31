@@ -478,6 +478,54 @@ class TestSVGGraphics2D {
         assertEquals(copy.getTransform(), g2.getTransform()); 
     }
     
+    @Test
+    void checkCreateSharesElementIDs() {
+        SVGGraphics2D parent = new SVGGraphics2D(100, 100);
+        SVGGraphics2D child = (SVGGraphics2D) parent.create();
+        child.setRenderingHint(SVGHints.KEY_ELEMENT_ID, "axis");
+        child.drawLine(0, 0, 90, 0);
+        child.dispose();
+        assertTrue(parent.getElementIDs().contains("axis"));
+    }
+
+    @Test
+    void checkSiblingContextsRejectDuplicateElementIDs() {
+        SVGGraphics2D parent = new SVGGraphics2D(100, 100);
+        SVGGraphics2D first = (SVGGraphics2D) parent.create();
+        SVGGraphics2D second = (SVGGraphics2D) parent.create();
+        first.setRenderingHint(SVGHints.KEY_ELEMENT_ID, "point");
+        first.fillRect(10, 10, 5, 5);
+        String svg = parent.getSVGElement();
+        second.setRenderingHint(SVGHints.KEY_ELEMENT_ID, "point");
+        assertThrows(IllegalStateException.class, () -> second.fillRect(20, 20, 5, 5));
+        assertEquals(svg, parent.getSVGElement());
+    }
+
+    @Test
+    void checkDuplicateImageIDDoesNotRegisterAnImage() {
+        SVGGraphics2D g2 = new SVGGraphics2D(100, 100);
+        g2.setRenderingHint(SVGHints.KEY_ELEMENT_ID, "axis");
+        g2.drawLine(0, 0, 90, 0);
+        g2.setRenderingHint(SVGHints.KEY_IMAGE_HANDLING,
+                SVGHints.VALUE_IMAGE_HANDLING_REFERENCE);
+        g2.setRenderingHint(SVGHints.KEY_ELEMENT_ID, "axis");
+        Image img = new BufferedImage(10, 10, BufferedImage.TYPE_INT_ARGB);
+        assertThrows(IllegalStateException.class, () -> g2.drawImage(img, 0, 0, null));
+        assertTrue(g2.getSVGImages().isEmpty());
+    }
+
+    @Test
+    void checkDuplicateGroupLeavesOutputIntact() {
+        SVGGraphics2D parent = new SVGGraphics2D(100, 100);
+        SVGGraphics2D child = (SVGGraphics2D) parent.create();
+        parent.setRenderingHint(SVGHints.KEY_ELEMENT_ID, "axis");
+        parent.drawLine(0, 0, 90, 0);
+        String svg = parent.getSVGElement();
+        assertThrows(IllegalArgumentException.class,
+                () -> child.setRenderingHint(SVGHints.KEY_BEGIN_GROUP, "axis"));
+        assertEquals(svg, parent.getSVGElement());
+    }
+
     /**
      * The setPaint() method allows a very minor state leakage in the sense 
      * that it is possible to modify a GradientPaint externally after a call
